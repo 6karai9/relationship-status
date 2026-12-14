@@ -1,7 +1,7 @@
-import { STATUSES, getStatus, iconSVG } from './status.js';
-import { getUser, setStatus, setAvatar, subscribe, canEdit, getMode, startLocal } from './state.js';
-import { openSheet, closeSheet } from './modal.js';
-import * as remote from './supabase.js';
+import { STATUSES, getStatus, iconSVG } from './status.js?v=2';
+import { getUser, setStatus, setAvatar, subscribe, canEdit, getMode, startLocal } from './state.js?v=2';
+import { openSheet, closeSheet } from './modal.js?v=2';
+import * as remote from './supabase.js?v=2';
 
 const USERS = [
   { id: 'me', label: 'Me' },

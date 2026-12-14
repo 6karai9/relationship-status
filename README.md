@@ -46,3 +46,7 @@ ES modules need a server (not `file://`):
     js/config.js    public Supabase settings (empty = demo mode)
     js/supabase.js  sign-in, rows, Realtime sync, avatar storage
     supabase/schema.sql  tables, RLS policies, Realtime, avatars bucket
+
+## Releasing
+Bump `?v=N` on every CSS/JS URL in `index.html` and on every import in `js/*.js`
+(same number everywhere), so iPhones drop cached files.

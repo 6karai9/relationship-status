@@ -1,6 +1,6 @@
 // Supabase: e-mail sign-in, the two rows, Realtime sync and avatar storage.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
-import { setSlot, useAdapter, validStatus } from './state.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=2';
+import { setSlot, useAdapter, validStatus } from './state.js?v=2';
 
 export const isEnabled = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
