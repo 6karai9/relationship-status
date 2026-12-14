@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080811">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Status">
+  <title>Relationship status</title>
+  <meta name="claude:search" content="A dark neon relationship status screen for two people, split into two equal columns. Each side shows a round profile photo, a large gradient heart icon and one of four numbered statuses, with a Change status button that opens an iOS-style bottom sheet. Tapping a photo lets you upload your own picture. Similar to a couple mood widget or shared status board.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,800;1,900&display=swap">
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <svg viewBox="0 0 400 400" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="wv1" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#7620DB" stop-opacity=".14"/>
+          <stop offset=".55" stop-color="#2a1250" stop-opacity=".15"/>
+          <stop offset="1" stop-color="#F01691" stop-opacity=".2"/>
+        </linearGradient>
+        <linearGradient id="wv2" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#C34BFF" stop-opacity=".12"/>
+          <stop offset=".5" stop-color="#080811" stop-opacity="0"/>
+          <stop offset="1" stop-color="#FF168D" stop-opacity=".14"/>
+        </linearGradient>
+      </defs>
+      <path d="M0 150C80 110 150 230 240 200S360 90 400 120V400H0Z" fill="url(#wv2)"/>
+      <path d="M0 250C70 200 160 300 250 260S370 180 400 210V400H0Z" fill="url(#wv1)"/>
+      <path d="M0 330C90 300 170 360 260 330S370 290 400 300V400H0Z" fill="#080811" fill-opacity=".55"/>
+    </svg>
+  </div>
+
+  <div class="shell" id="shell">
+    <main class="app" id="app" aria-label="Relationship status"></main>
+  </div>
+
+  <section class="auth" id="auth" hidden aria-labelledby="auth-title">
+    <svg class="auth-mark" viewBox="0 0 132 80" aria-hidden="true">
+      <path transform="translate(6 6) scale(.68)" d="M50 92C24 73 5 56 5 34C5 19 16 8 30 8C39 8 46 13 50 21C54 13 61 8 70 8C84 8 95 19 95 34C95 56 76 73 50 92Z" fill="none" stroke="url(#dh1)" stroke-width="7" stroke-linejoin="round"/>
+      <path transform="translate(58 4) scale(.68)" d="M50 92C24 73 5 56 5 34C5 19 16 8 30 8C39 8 46 13 50 21C54 13 61 8 70 8C84 8 95 19 95 34C95 56 76 73 50 92Z" fill="none" stroke="url(#dh2)" stroke-width="7" stroke-linejoin="round"/>
+    </svg>
+    <h1 class="auth-title" id="auth-title">Relationship status</h1>
+    <form id="auth-email" class="auth-form" novalidate>
+      <label class="sr-only" for="auth-email-input">E-mail</label>
+      <input class="field" id="auth-email-input" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your e-mail" required>
+      <button class="change-btn auth-btn" type="submit"><span>Send code</span></button>
+    </form>
+    <form id="auth-code" class="auth-form" hidden novalidate>
+      <p class="auth-hint">We sent a code to <b id="auth-sent"></b>. Enter it here or open the link in the e-mail.</p>
+      <label class="sr-only" for="auth-code-input">Code from the e-mail</label>
+      <input class="field field-code" id="auth-code-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" placeholder="Code" required>
+      <button class="change-btn auth-btn" type="submit"><span>Sign in</span></button>
+      <button class="auth-link" type="button" id="auth-back">Use another e-mail</button>
+    </form>
+    <p class="auth-msg" id="auth-msg" role="status"></p>
+  </section>
+
+  <footer class="decor" aria-hidden="true">
+    <span class="decor-line left"></span>
+    <svg class="decor-hearts" viewBox="0 0 132 80">
+      <defs>
+        <linearGradient id="dh1" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#FF4FD8"/><stop offset="1" stop-color="#A52BFF"/>
+        </linearGradient>
+        <linearGradient id="dh2" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#FFAD21"/><stop offset="1" stop-color="#FF168E"/>
+        </linearGradient>
+      </defs>
+      <path transform="translate(6 6) scale(.68)" d="M50 92C24 73 5 56 5 34C5 19 16 8 30 8C39 8 46 13 50 21C54 13 61 8 70 8C84 8 95 19 95 34C95 56 76 73 50 92Z" fill="none" stroke="url(#dh1)" stroke-width="7" stroke-linejoin="round"/>
+      <path transform="translate(58 4) scale(.68)" d="M50 92C24 73 5 56 5 34C5 19 16 8 30 8C39 8 46 13 50 21C54 13 61 8 70 8C84 8 95 19 95 34C95 56 76 73 50 92Z" fill="none" stroke="url(#dh2)" stroke-width="7" stroke-linejoin="round"/>
+    </svg>
+    <span class="decor-line right"></span>
+  </footer>
+
+  <div class="sheet-layer" id="sheet-layer" hidden>
+    <div class="sheet-overlay"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <h2 class="sheet-title" id="sheet-title"></h2>
+      <div class="sheet-body"></div>
+    </div>
+  </div>
+
+  <input type="file" id="avatar-input" accept="image/*" hidden>
+  <div id="live" class="sr-only" aria-live="polite"></div>
+  <div id="toast" class="toast" role="alert" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

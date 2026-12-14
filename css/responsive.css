@@ -1,0 +1,34 @@
+/* 320–374 px: compact */
+@media (max-width: 374px) {
+  .panel { --px: 10px; }
+  .avatar { padding: 2.5px; }
+  .info-line { width: 3px; }
+  .sheet { --status-row: 58px; }
+  .option { grid-template-columns: 44px minmax(0, 1fr) 26px; gap: 10px; }
+  .option-icon { width: 44px; height: 42px; }
+  .option-num, .option-title { font-size: 15px; }
+}
+
+/* 431–768 px: more breathing room */
+@media (min-width: 431px) {
+  .panel { --px: clamp(22px, 6vw, 40px); }
+}
+
+/* 769 px and up: centred container (max-width set on .shell) */
+@media (min-width: 769px) {
+  .panel { --px: 48px; padding-top: clamp(32px, 7svh, 80px); }
+  .info { --fs: clamp(20px, 7cqi, 27px); }
+  .info-num { font-size: 1.11em; } /* 30 / 27 */
+  .change-btn { font-size: 16px; max-width: 320px; align-self: center; width: 100%; }
+  .info { max-width: 320px; align-self: center; width: 100%; }
+}
+
+/* Short landscape phones */
+@media (max-height: 500px) and (orientation: landscape) {
+  .panel { padding-top: 12px; }
+  .avatar { --size: min(72cqi, 22svh, 96px); margin-bottom: 10px; }
+  .icon-wrap { --size: min(92cqi, 26svh, 120px); margin-bottom: 10px; }
+  .info { --fs: clamp(16px, 5.4svh, 22px); margin-bottom: 12px; max-width: 300px; align-self: center; width: 100%; }
+  .change-btn { max-width: 300px; align-self: center; width: 100%; font-size: 15px; }
+  .decor { padding-top: 16px; padding-bottom: calc(var(--safe-b) + 14px); }
+}

@@ -1,0 +1,371 @@
+import { STATUSES, getStatus, iconSVG } from './status.js';
+import { getUser, setStatus, setAvatar, subscribe, canEdit, getMode, startLocal } from './state.js';
+import { openSheet, closeSheet } from './modal.js';
+import * as remote from './supabase.js';
+
+const USERS = [
+  { id: 'me', label: 'Me' },
+  { id: 'partner', label: 'Partner' },
+];
+
+const CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg>';
+const PLACEHOLDER = `<svg viewBox="0 0 100 100" aria-hidden="true">
+  <defs><linearGradient id="phg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2440"/><stop offset="1" stop-color="#17142a"/></linearGradient></defs>
+  <rect width="100" height="100" fill="url(#phg)"/>
+  <circle cx="50" cy="40" r="17" fill="#4a4262"/>
+  <path d="M16 96c3-20 17-31 34-31s31 11 34 31z" fill="#4a4262"/>
+</svg>`;
+
+const escapeAttr = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+const live = document.getElementById('live');
+const fileInput = document.getElementById('avatar-input');
+let avatarTarget = null;
+
+/* ---------- Rendering ---------- */
+
+function panelMarkup(u) {
+  return `
+    <h2 class="sr-only" id="${u.id}-name">${u.label}</h2>
+    <button class="avatar" type="button" data-action="avatar"></button>
+    <div class="icon-wrap"></div>
+    <div class="info">
+      <span class="info-line" aria-hidden="true"></span>
+      <div class="info-text">
+        <p class="info-num" aria-hidden="true"></p>
+        <p class="info-title"></p>
+        <p class="sr-only waiting"></p>
+      </div>
+    </div>
+    <button class="change-btn" type="button" data-action="status" aria-haspopup="dialog">
+      <span>Change status</span>${CHEVRON}
+    </button>`;
+}
+
+function renderAvatar(panel, u, user) {
+  const btn = panel.querySelector('.avatar');
+  const editable = canEdit(u.id);
+  const img = user.avatar_src
+    ? `<img src="${escapeAttr(user.avatar_src)}" alt="">`
+    : PLACEHOLDER;
+  let badge = '';
+  if (user.avatar_src) badge = '<span class="avatar-badge" aria-hidden="true"></span>';
+  else if (editable) badge = `<span class="avatar-badge is-add" aria-hidden="true">${PLUS}</span>`;
+  btn.innerHTML = `<span class="avatar-img">${img}</span>${badge}`;
+  btn.disabled = !editable;
+  btn.setAttribute('aria-label', editable
+    ? (user.avatar_src ? `${u.label}: change photo` : `${u.label}: add photo`)
+    : `${u.label}: photo`);
+}
+
+function renderStatus(panel, u, user, animate) {
+  const s = getStatus(user.status);
+  panel.dataset.status = s.id;
+  panel.classList.toggle('is-waiting', !user.joined);
+  panel.classList.toggle('is-readonly', !canEdit(u.id));
+  panel.querySelector('.change-btn').hidden = !canEdit(u.id);
+  panel.querySelector('.waiting').textContent = user.joined ? '' : `${u.label} has not signed in yet`;
+  const wrap = panel.querySelector('.icon-wrap');
+  wrap.innerHTML = iconSVG(s.id, { label: s.title });
+  panel.querySelector('.info-num').textContent = s.num;
+  panel.querySelector('.info-title').textContent = s.title;
+  panel.querySelector('.info-text').setAttribute('aria-label', `Status ${s.num}: ${s.title}`);
+  panel.querySelector('.change-btn').setAttribute('aria-label', `Change status for ${u.label}. Current: ${s.title}`);
+  if (animate) {
+    const info = panel.querySelector('.info');
+    for (const el of [wrap, info]) {
+      el.classList.remove('is-entering');
+      void el.offsetWidth;
+      el.classList.add('is-entering');
+    }
+  }
+}
+
+function renderPanel(u, animate = false) {
+  const panel = document.querySelector(`.panel[data-user="${u.id}"]`);
+  const user = getUser(u.id);
+  if (!panel || !user) return;
+  renderAvatar(panel, u, user);
+  renderStatus(panel, u, user, animate);
+}
+
+let mounted = false;
+function mount() {
+  if (mounted) return;
+  mounted = true;
+  const app = document.getElementById('app');
+  app.innerHTML = USERS.map((u) =>
+    `<section class="panel" data-user="${u.id}" aria-labelledby="${u.id}-name">${panelMarkup(u)}</section>`
+  ).join('');
+  USERS.forEach((u) => renderPanel(u));
+
+  app.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const u = USERS.find((x) => x.id === btn.closest('.panel').dataset.user);
+    if (btn.dataset.action === 'status') openStatusSheet(u);
+    if (btn.dataset.action === 'avatar') onAvatarTap(u);
+  });
+
+  const prev = Object.fromEntries(USERS.map((u) => [u.id, getUser(u.id)?.status]));
+  subscribe((userId) => {
+    const u = USERS.find((x) => x.id === userId);
+    if (!u) return;
+    const changed = prev[userId] !== getUser(userId)?.status;
+    prev[userId] = getUser(userId)?.status;
+    renderPanel(u, changed);
+  });
+}
+
+/* ---------- Status sheet ---------- */
+
+function openStatusSheet(u) {
+  const current = getUser(u.id).status;
+  openSheet({
+    title: 'Change status',
+    initialFocus: '[aria-checked="true"]',
+    render(body) {
+      body.innerHTML = `<div class="sheet-list" role="radiogroup" aria-label="Status for ${u.label}">
+        ${STATUSES.map((s) => `
+          <button type="button" class="option" role="radio" data-status="${s.id}"
+            aria-checked="${s.id === current}" tabindex="${s.id === current ? 0 : -1}"
+            aria-label="${s.num} ${s.title}">
+            ${iconSVG(s.id, { className: 'option-icon' })}
+            <span class="option-text" aria-hidden="true">
+              <span class="option-num">${s.num}</span>
+              <span class="option-title">${s.title}</span>
+            </span>
+            <span class="option-check" aria-hidden="true">${CHECK}</span>
+          </button>`).join('')}
+      </div>`;
+
+      const list = body.querySelector('.sheet-list');
+      const opts = [...list.querySelectorAll('.option')];
+
+      list.addEventListener('click', (e) => {
+        const opt = e.target.closest('.option');
+        if (!opt) return;
+        choose(opt);
+      });
+
+      list.addEventListener('keydown', (e) => {
+        const i = opts.indexOf(document.activeElement);
+        if (i < 0) return;
+        let n = null;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowRight') n = (i + 1) % opts.length;
+        if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') n = (i - 1 + opts.length) % opts.length;
+        if (n === null) return;
+        e.preventDefault();
+        opts.forEach((o, k) => (o.tabIndex = k === n ? 0 : -1));
+        opts[n].focus();
+      });
+
+      let done = false;
+      function choose(opt) {
+        if (done) return;
+        done = true;
+        const id = Number(opt.dataset.status);
+        opts.forEach((o) => {
+          o.setAttribute('aria-checked', String(o === opt));
+          o.tabIndex = o === opt ? 0 : -1;
+        });
+        // brief beat so the selection indicator animates, then save + close
+        setTimeout(async () => {
+          closeSheet();
+          const res = await setStatus(u.id, id);
+          announce(res.ok ? `${u.label}: ${getStatus(id).title}` : res.message, !res.ok);
+        }, 220);
+      }
+    },
+  });
+}
+
+/* ---------- Avatar upload (Phase 1: local, resized, stored in localStorage) ---------- */
+
+function onAvatarTap(u) {
+  if (!canEdit(u.id)) return;
+  avatarTarget = u;
+  const hasPhoto = Boolean(getUser(u.id).avatar_src);
+  const remoteMode = getMode() === 'remote';
+  if (!hasPhoto && !remoteMode) {
+    fileInput.value = '';
+    fileInput.click();
+    return;
+  }
+  openSheet({
+    title: 'Profile photo',
+    render(body) {
+      body.innerHTML = `<div class="sheet-list">
+        <button type="button" class="action" data-a="pick">${hasPhoto ? 'Choose new photo' : 'Choose photo'}</button>
+        ${hasPhoto ? '<button type="button" class="action is-danger" data-a="remove">Remove photo</button>' : ''}
+        ${remoteMode ? '<button type="button" class="action is-quiet" data-a="signout">Sign out</button>' : ''}
+      </div>`;
+      body.addEventListener('click', async (e) => {
+        const a = e.target.closest('[data-a]')?.dataset.a;
+        if (a === 'pick') {
+          fileInput.value = '';
+          fileInput.click(); // must stay inside the tap handler for iOS
+          closeSheet();
+        }
+        if (a === 'remove') {
+          closeSheet();
+          const res = await setAvatar(u.id, null);
+          announce(res.ok ? `${u.label}: photo removed` : res.message, !res.ok);
+        }
+        if (a === 'signout') {
+          closeSheet();
+          await remote.signOut();
+          location.reload();
+        }
+      });
+    },
+  });
+}
+
+async function toSquareJPEG(file, size = 384) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const sx = (img.naturalWidth - side) / 2;
+    const sy = (img.naturalHeight - side) / 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+    return await new Promise((resolve, reject) =>
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode'))), 'image/jpeg', 0.86));
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+fileInput.addEventListener('change', async () => {
+  const file = fileInput.files?.[0];
+  const u = avatarTarget;
+  if (!file || !u) return;
+  let blob;
+  try {
+    blob = await toSquareJPEG(file);
+  } catch {
+    announce('This image could not be opened. Try a JPEG or PNG.', true);
+    return;
+  }
+  const res = await setAvatar(u.id, blob);
+  announce(res.message || `${u.label}: photo updated`, !res.ok || Boolean(res.message));
+});
+
+/* ---------- Notices ---------- */
+
+const toast = document.getElementById('toast');
+let toastTimer = 0;
+function announce(text, visible = false) {
+  if (!text) return;
+  live.textContent = text;
+  if (!visible) return;
+  toast.textContent = text;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (toast.hidden = true), 4000);
+}
+
+/* ---------- Sign-in (only when Supabase is configured) ---------- */
+
+const shell = document.getElementById('shell');
+const auth = document.getElementById('auth');
+
+function showAuth(message = '') {
+  shell.hidden = true;
+  auth.hidden = false;
+  const emailForm = document.getElementById('auth-email');
+  const codeForm = document.getElementById('auth-code');
+  const msg = document.getElementById('auth-msg');
+  const emailIn = document.getElementById('auth-email-input');
+  const codeIn = document.getElementById('auth-code-input');
+  msg.textContent = message;
+  let email = '';
+
+  const busy = (form, on) => form.querySelectorAll('button, input').forEach((el) => (el.disabled = on));
+
+  emailForm.onsubmit = async (e) => {
+    e.preventDefault();
+    email = emailIn.value.trim().toLowerCase();
+    if (!email) return;
+    busy(emailForm, true);
+    msg.textContent = '';
+    try {
+      await remote.sendCode(email);
+      document.getElementById('auth-sent').textContent = email;
+      emailForm.hidden = true;
+      codeForm.hidden = false;
+      codeIn.value = '';
+      codeIn.focus();
+    } catch (err) {
+      msg.textContent = err?.status === 429 ? 'Too many attempts. Wait a minute and try again.' : 'Could not send the code. Check the e-mail and try again.';
+    } finally {
+      busy(emailForm, false);
+    }
+  };
+
+  codeForm.onsubmit = async (e) => {
+    e.preventDefault();
+    const token = codeIn.value.replace(/\D/g, '');
+    if (token.length < 6) { msg.textContent = 'Enter the code from the e-mail.'; return; }
+    busy(codeForm, true);
+    msg.textContent = '';
+    try {
+      const session = await remote.verifyCode(email, token);
+      await enterRemote(session);
+    } catch {
+      msg.textContent = 'That code did not work. Check it or request a new one.';
+    } finally {
+      busy(codeForm, false);
+    }
+  };
+
+  document.getElementById('auth-back').onclick = () => {
+    codeForm.hidden = true;
+    emailForm.hidden = false;
+    msg.textContent = '';
+    emailIn.focus();
+  };
+}
+
+async function enterRemote(session) {
+  try {
+    await remote.startRemote(session);
+  } catch (err) {
+    if (err?.code === 'NOT_MEMBER') {
+      await remote.signOut();
+      showAuth('This e-mail is not on the list for this page.');
+    } else {
+      showAuth('Could not connect. Check your internet and try again.');
+    }
+    return;
+  }
+  auth.hidden = true;
+  shell.hidden = false;
+  mount();
+}
+
+/* ---------- Start ---------- */
+
+async function boot() {
+  if (!remote.isEnabled) {
+    startLocal();
+    mount();
+    return;
+  }
+  document.documentElement.classList.add('is-remote');
+  let session = null;
+  try { session = await remote.getSession(); } catch { /* offline or SDK blocked */ }
+  if (session) await enterRemote(session);
+  else showAuth();
+}
+
+boot();

@@ -1,0 +1,75 @@
+/* Ambient background: corner glows + soft waves (decorative) */
+.bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 45% at 0% 100%, rgba(118, 32, 219, .42), transparent 70%),
+    radial-gradient(80% 42% at 100% 100%, rgba(240, 22, 145, .34), transparent 70%),
+    radial-gradient(70% 30% at 100% 0%, rgba(165, 43, 255, .10), transparent 70%),
+    radial-gradient(60% 30% at 0% 12%, rgba(118, 32, 219, .08), transparent 70%),
+    var(--bg);
+}
+.bg svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 42%; }
+
+/* App shell: centred, max 900px on desktop */
+.shell {
+  position: relative;
+  z-index: 1;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 900px;
+  margin-inline: auto;
+  padding-top: var(--safe-t);
+  padding-left: var(--safe-l);
+  padding-right: var(--safe-r);
+}
+
+/* Two equal columns + one vertical separator */
+.app {
+  position: relative;
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.app::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  transform: translateX(-.5px);
+  pointer-events: none;
+  background: linear-gradient(to bottom,
+    rgba(165, 43, 255, .55),
+    rgba(85, 64, 95, .9) 40%,
+    rgba(240, 22, 145, .45) 80%,
+    transparent);
+}
+
+.panel {
+  --px: clamp(10px, 5.4vw, 28px);
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(14px, 3.2svh, 48px) var(--px) clamp(12px, 2svh, 24px);
+}
+
+/* Bottom decorative separator — full bleed, above the home indicator */
+.decor {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 3vw, 22px);
+  padding-top: clamp(24px, 8svh, 120px);
+  padding-bottom: calc(var(--safe-b) + clamp(28px, 9svh, 88px));
+  pointer-events: none;
+}

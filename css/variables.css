@@ -1,0 +1,37 @@
+/* Design tokens — section 2 of the spec */
+@property --c1 { syntax: "<color>"; inherits: true; initial-value: #C34BFF; }
+@property --c2 { syntax: "<color>"; inherits: true; initial-value: #7620DB; }
+@property --glow { syntax: "<color>"; inherits: true; initial-value: #A52BFF; }
+
+:root {
+  color-scheme: dark;
+
+  --bg: #080811;
+  --surface: #151321;
+  --surface-2: #1D192B;
+  --text: #F7F5FC;
+  --text-2: #B9B4C9;
+  --divider: #55405F;
+
+  --purple: #A52BFF;
+  --pink: #F01691;
+  --hot-pink: #FF168D;
+  --orange: #FF9D25;
+
+  --font: "SF Pro Display", -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
+
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-spring: cubic-bezier(.32, 1.28, .52, 1);
+  --dur: 280ms;
+}
+
+/* Status colour definitions (2.2) */
+[data-status="1"] { --c1: #C34BFF; --c2: #7620DB; --glow: #A52BFF; }
+[data-status="2"] { --c1: #F04AB9; --c2: #E91D84; --glow: #F01691; }
+[data-status="3"] { --c1: #FF299B; --c2: #E90079; --glow: #FF168D; }
+[data-status="4"] { --c1: #FFAD21; --c2: #FF168E; --glow: #FF9D25; }
