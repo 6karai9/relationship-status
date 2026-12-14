@@ -1,0 +1,178 @@
+/* Ambient motion: subtle, compositor-only (opacity/transform), off under reduced motion */
+
+/* ---------- Hearts ---------- */
+.icon-motion { width: 100%; height: 100%; will-change: transform; transform-origin: 50% 60%; }
+.icon-motion[data-anim="broken"]    { animation: heart-sway 5.5s ease-in-out infinite; }
+.icon-motion[data-anim="cracked"]   { animation: heart-breathe 4.6s ease-in-out infinite; }
+.icon-motion[data-anim="solid"]     { animation: heart-beat 2.4s ease-in-out infinite; }
+.icon-motion[data-anim="sparkling"] { animation: heart-pulse 2.8s ease-in-out infinite; }
+
+@keyframes heart-sway {      /* two halves drifting, a little lost */
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  30%      { transform: translateY(2px) rotate(-2deg); }
+  70%      { transform: translateY(-1px) rotate(1.5deg); }
+}
+@keyframes heart-breathe {   /* slow, slightly uneven breath */
+  0%, 100% { transform: scale(1); }
+  45%      { transform: scale(.975) rotate(-1deg); }
+  60%      { transform: scale(.985) rotate(.5deg); }
+}
+@keyframes heart-beat {      /* soft double beat */
+  0%, 40%, 100% { transform: scale(1); }
+  10%           { transform: scale(1.055); }
+  20%           { transform: scale(1.01); }
+  28%           { transform: scale(1.04); }
+}
+@keyframes heart-pulse {     /* gentle glowing pulse */
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.045); }
+}
+
+/* Volumetric halo behind the heart: two soft layers breathing out of phase */
+.icon-wrap::after {
+  content: "";
+  position: absolute;
+  inset: -14% -10% -6%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, transparent 55%, color-mix(in srgb, var(--glow) 22%, transparent) 72%, transparent);
+  opacity: .5;
+  z-index: -1;
+  pointer-events: none;
+  animation: halo 7s ease-in-out infinite;
+}
+@keyframes halo {
+  0%, 100% { opacity: .35; transform: scale(.96); }
+  50%      { opacity: .7;  transform: scale(1.04); }
+}
+
+/* ---------- Avatar neon ring breathing ---------- */
+.avatar::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, transparent 78%, color-mix(in srgb, var(--pg, var(--glow)) 45%, transparent) 88%, transparent);
+  opacity: .45;
+  pointer-events: none;
+  animation: ring 5s ease-in-out infinite;
+}
+@keyframes ring {
+  0%, 100% { opacity: .3; transform: scale(.98); }
+  50%      { opacity: .8; transform: scale(1.02); }
+}
+
+/* ---------- Accent line glow ---------- */
+.info-line { position: relative; }
+.info-line::after {
+  content: "";
+  position: absolute;
+  inset: -4px -3px;
+  border-radius: 6px;
+  background: linear-gradient(to bottom, var(--c1), var(--c2));
+  filter: blur(6px);
+  opacity: .35;
+  animation: line-glow 4s ease-in-out infinite;
+}
+@keyframes line-glow { 0%, 100% { opacity: .25; } 50% { opacity: .6; } }
+
+/* ---------- Divider: a soft light travelling down ---------- */
+.app::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 3px;
+  height: 90px;
+  margin-left: -1.5px;
+  border-radius: 3px;
+  background: linear-gradient(to bottom, transparent, rgba(255, 120, 210, .9), transparent);
+  filter: blur(1px);
+  opacity: 0;
+  pointer-events: none;
+  animation: travel 9s ease-in-out infinite;
+}
+@keyframes travel {
+  0%   { transform: translateY(0);    opacity: 0; }
+  15%  { opacity: .8; }
+  80%  { opacity: .6; }
+  100% { transform: translateY(70vh); opacity: 0; }
+}
+
+/* ---------- Decor lines breathing ---------- */
+.decor-line { animation: line-breathe 5s ease-in-out infinite; }
+.decor-line.right { animation-delay: -2.5s; }
+@keyframes line-breathe { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+
+/* ---------- Buttons ---------- */
+.change-btn, .option, .action {
+  transition:
+    transform 220ms var(--ease-spring),
+    box-shadow 300ms var(--ease-out),
+    background-color 300ms var(--ease-out),
+    opacity 200ms var(--ease-out);
+}
+.change-btn {
+  background:
+    linear-gradient(rgba(12, 10, 22, .82), rgba(12, 10, 22, .82)) padding-box,
+    linear-gradient(100deg, var(--c1), var(--c2), var(--c1)) border-box;
+  background-size: 100% 100%, 220% 100%;
+  animation: border-flow 6s ease-in-out infinite;
+  position: relative;
+}
+@keyframes border-flow {
+  0%, 100% { background-position: 0 0, 0% 0; }
+  50%      { background-position: 0 0, 100% 0; }
+}
+.change-btn:active { transform: scale(.96); box-shadow: 0 0 26px color-mix(in srgb, var(--glow) 50%, transparent); }
+.change-btn svg { transition: transform 260ms var(--ease-spring); }
+.change-btn:active svg { transform: translateY(2px); }
+.change-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+@media (hover: hover) {
+  .change-btn:hover { transform: translateY(-1px); box-shadow: 0 0 24px color-mix(in srgb, var(--glow) 42%, transparent); }
+  .option:hover { transform: translateX(2px); }
+  .avatar:not(:disabled):hover { transform: scale(1.03); }
+}
+
+/* Sheet rows slide in one after another */
+.sheet-layer.is-open .sheet-list > * { animation: row-in 420ms var(--ease-out) both; }
+.sheet-layer.is-open .sheet-list > :nth-child(2) { animation-delay: 40ms; }
+.sheet-layer.is-open .sheet-list > :nth-child(3) { animation-delay: 80ms; }
+.sheet-layer.is-open .sheet-list > :nth-child(4) { animation-delay: 120ms; }
+@keyframes row-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Background stars ---------- */
+.stars { position: absolute; inset: 0; }
+.star {
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 calc(var(--s) * 2.5) var(--c);
+  opacity: .5;
+  animation: star-twinkle var(--d) ease-in-out var(--delay) infinite alternate;
+  will-change: opacity, transform;
+}
+.star.is-big::before, .star.is-big::after {
+  content: "";
+  position: absolute;
+  left: 50%; top: 50%;
+  width: calc(var(--s) * 4);
+  height: 1px;
+  margin: -.5px 0 0 calc(var(--s) * -2);
+  background: linear-gradient(90deg, transparent, var(--c), transparent);
+  opacity: .8;
+}
+.star.is-big::after { transform: rotate(90deg); }
+@keyframes star-twinkle {
+  0%   { opacity: .12; transform: scale(.6); }
+  100% { opacity: .85; transform: scale(1); }
+}
+
+/* Reduced motion: keep everything still, at a calm visible state */
+@media (prefers-reduced-motion: reduce) {
+  .icon-motion, .icon-wrap::after, .avatar::before, .info-line::after, .decor-line,
+  .change-btn, .star, .spark, .decor-hearts { animation: none !important; }
+  .app::after { display: none; }
+  .star { opacity: .45; }
+}

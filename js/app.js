@@ -1,7 +1,7 @@
-import { STATUSES, getStatus, iconSVG } from './status.js?v=2';
-import { getUser, setStatus, setAvatar, subscribe, canEdit, getMode, startLocal } from './state.js?v=2';
-import { openSheet, closeSheet } from './modal.js?v=2';
-import * as remote from './supabase.js?v=2';
+import { STATUSES, getStatus, iconSVG } from './status.js?v=3';
+import { getUser, setStatus, setAvatar, subscribe, canEdit, getMode, startLocal } from './state.js?v=3';
+import { openSheet, closeSheet } from './modal.js?v=3';
+import * as remote from './supabase.js?v=3';
 
 const USERS = [
   { id: 'me', label: 'Me' },
@@ -68,7 +68,7 @@ function renderStatus(panel, u, user, animate) {
   panel.querySelector('.change-btn').hidden = !canEdit(u.id);
   panel.querySelector('.waiting').textContent = user.joined ? '' : `${u.label} has not signed in yet`;
   const wrap = panel.querySelector('.icon-wrap');
-  wrap.innerHTML = iconSVG(s.id, { label: s.title });
+  wrap.innerHTML = `<div class="icon-motion" data-anim="${s.icon}">${iconSVG(s.id, { label: s.title })}</div>`;
   panel.querySelector('.info-num').textContent = s.num;
   panel.querySelector('.info-title').textContent = s.title;
   panel.querySelector('.info-text').setAttribute('aria-label', `Status ${s.num}: ${s.title}`);
@@ -342,6 +342,25 @@ async function enterRemote(session) {
   shell.hidden = false;
   mount();
 }
+
+/* ---------- Background stars ---------- */
+
+function makeStars(count = 34) {
+  const host = document.querySelector('.bg');
+  if (!host) return;
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const tints = ['#ffffff', '#ffffff', '#E9D8FF', '#FFD6EC', '#FFE7C2'];
+  const html = Array.from({ length: count }, () => {
+    const size = (1 + rnd() * 2).toFixed(1);
+    const big = rnd() > 0.82;
+    return `<i class="star${big ? ' is-big' : ''}" style="left:${(rnd() * 100).toFixed(1)}%;top:${(rnd() * 88).toFixed(1)}%;` +
+      `--s:${big ? (Number(size) + 1.5).toFixed(1) : size}px;--c:${tints[Math.floor(rnd() * tints.length)]};` +
+      `--d:${(3 + rnd() * 4).toFixed(1)}s;--delay:-${(rnd() * 6).toFixed(1)}s"></i>`;
+  }).join('');
+  host.insertAdjacentHTML('beforeend', `<div class="stars">${html}</div>`);
+}
+makeStars();
 
 /* ---------- Start ---------- */
 
