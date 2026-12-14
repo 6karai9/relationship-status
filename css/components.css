@@ -418,3 +418,16 @@
     0 0 46px color-mix(in srgb, var(--pg) 18%, transparent);
 }
 .panel .avatar-badge.is-add { background: linear-gradient(150deg, var(--p1), var(--p2)); }
+
+/* Rainbow sparkles on status 04 */
+.spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twinkle 2.6s ease-in-out infinite alternate;
+}
+.spark.glint { opacity: .9; }
+@keyframes twinkle {
+  0%   { opacity: .25; transform: scale(.55) rotate(0deg); }
+  60%  { opacity: 1;   transform: scale(1.05) rotate(20deg); }
+  100% { opacity: .9;  transform: scale(1) rotate(45deg); }
+}
