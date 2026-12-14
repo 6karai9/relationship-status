@@ -74,6 +74,7 @@ create or replace function public.telegram_link_chats()
 returns table (chat_id bigint, first_name text)
 language plpgsql security definer set search_path = public, extensions, net
 as $$
+#variable_conflict use_column
 declare
   token text;
   resp  jsonb;
@@ -84,8 +85,9 @@ begin
     where r.status_code = 200 and r.content like '{"ok":true,"result":[%'
     order by r.created desc limit 1;
   if resp is not null then
-    insert into public.telegram_chats (chat_id, first_name)
-    select distinct (u -> 'message' -> 'chat' ->> 'id')::bigint, u -> 'message' -> 'chat' ->> 'first_name'
+    insert into public.telegram_chats as t (chat_id, first_name)
+    select distinct on ((u -> 'message' -> 'chat' ->> 'id')::bigint)
+           (u -> 'message' -> 'chat' ->> 'id')::bigint, u -> 'message' -> 'chat' ->> 'first_name'
     from jsonb_array_elements(resp -> 'result') u
     where u -> 'message' -> 'chat' ->> 'type' = 'private'
     on conflict (chat_id) do update set first_name = excluded.first_name;
