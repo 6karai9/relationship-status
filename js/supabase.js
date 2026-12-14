@@ -7,7 +7,7 @@ export const isEnabled = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 const SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
 const TABLE = 'relationship_users';
 const BUCKET = 'avatars';
-const COLS = 'id, display_name, avatar_url, status, updated_at';
+const COLS = 'id, display_name, avatar_url, slot, status, updated_at';
 
 let sb = null;
 let me = null;               // auth user
@@ -71,17 +71,21 @@ async function avatarSrc(row) {
   return data.signedUrl;
 }
 
+// Fixed columns: slot 1 is always on the left ('me' in the UI), slot 2 on the right ('partner').
+const UI_SLOT = { 1: 'me', 2: 'partner' };
+const mySlot = () => UI_SLOT[rows.get(me.id)?.slot] || 'me';
+
 async function publish() {
-  const mine = rows.get(me.id);
-  const partner = [...rows.values()].find((r) => r.id !== me.id) || null;
   const view = async (r) => ({
     status: validStatus(r.status) ? r.status : 1,
     avatar_src: await avatarSrc(r),
     display_name: r.display_name,
     joined: true,
   });
-  setSlot('me', await view(mine));
-  setSlot('partner', partner ? await view(partner) : { status: 1, avatar_src: null, display_name: '', joined: false });
+  for (const n of [1, 2]) {
+    const r = [...rows.values()].find((x) => x.slot === n);
+    setSlot(UI_SLOT[n], r ? await view(r) : { status: 1, avatar_src: null, display_name: '', joined: false });
+  }
 }
 
 async function refresh() {
@@ -130,7 +134,7 @@ async function updateMine(patch) {
 }
 
 const adapter = {
-  canEdit: (slot) => slot === 'me',
+  canEdit: (slot) => slot === mySlot(),
 
   async setStatus(slot, status) {
     const prev = rows.get(me.id);

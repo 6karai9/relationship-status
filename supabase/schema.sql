@@ -4,7 +4,8 @@
 
 -- 1. Who is allowed in (exactly the two of you)
 create table if not exists public.couple_members (
-  email text primary key check (email = lower(email))
+  email text primary key check (email = lower(email)),
+  slot  smallint not null unique check (slot in (1, 2))   -- 1 = left column, 2 = right column
 );
 alter table public.couple_members enable row level security;
 -- no policies: nobody can read or change this list from the app
@@ -24,6 +25,7 @@ create table if not exists public.relationship_users (
   id           uuid primary key references auth.users (id) on delete cascade,
   display_name text not null default '' check (char_length(display_name) <= 40),
   avatar_url   text,           -- storage path: avatars/<user id>/avatar.jpg
+  slot         smallint unique check (slot in (1, 2)),   -- set from couple_members on insert
   status       smallint not null default 1 check (status between 1 and 4),
   updated_at   timestamptz not null default now()
 );
@@ -36,6 +38,19 @@ drop trigger if exists relationship_users_touch on public.relationship_users;
 create trigger relationship_users_touch
   before update on public.relationship_users
   for each row execute function public.touch_updated_at();
+
+create or replace function public.assign_slot()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  select slot into new.slot from public.couple_members
+  where email = lower(coalesce(auth.jwt() ->> 'email', ''));
+  return new;
+end; $$;
+
+drop trigger if exists relationship_users_slot on public.relationship_users;
+create trigger relationship_users_slot
+  before insert on public.relationship_users
+  for each row execute function public.assign_slot();
 
 alter table public.relationship_users enable row level security;
 
@@ -53,7 +68,7 @@ drop policy if exists "member updates own row" on public.relationship_users;
 create policy "member updates own row" on public.relationship_users
   for update to authenticated
   using (id = auth.uid() and public.is_couple_member())
-  with check (id = auth.uid());
+  with check (id = auth.uid() and slot is not distinct from (select slot from public.couple_members where email = lower(coalesce(auth.jwt() ->> 'email', ''))));
 
 -- no delete policy: rows are never deleted from the app
 
@@ -88,8 +103,8 @@ create policy "member deletes own avatar" on storage.objects
   for delete to authenticated
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 
--- 5. The two of you (lower-case e-mails). Replace and run:
--- insert into public.couple_members (email) values
---   ('you@example.com'),
---   ('partner@example.com')
+-- 5. The two of you (lower-case e-mails): slot 1 = left column, slot 2 = right column.
+-- insert into public.couple_members (email, slot) values
+--   ('left@example.com', 1),
+--   ('right@example.com', 2)
 -- on conflict do nothing;
