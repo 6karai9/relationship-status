@@ -224,11 +224,11 @@ function onAvatarTap(u) {
   });
 }
 
-const MAX_ORIGINAL = 3 * 1024 * 1024; // GIF/WebP kept as-is (animation survives) up to 3 MB
+const MAX_ORIGINAL = 5 * 1024 * 1024; // GIF/WebP/PNG(APNG) kept as-is so animation survives, up to 5 MB
 
-/** Animated-capable formats are uploaded untouched; PNG stays PNG (keeps transparency); others become JPEG. */
+/** Any image works. Animated-capable formats are uploaded untouched; bigger ones and photos are cropped and resized. */
 async function prepareAvatar(file) {
-  if ((file.type === 'image/gif' || file.type === 'image/webp') && file.size <= MAX_ORIGINAL) return file;
+  if (['image/gif', 'image/webp', 'image/png'].includes(file.type) && file.size <= MAX_ORIGINAL) return file;
   return toSquare(file, file.type === 'image/png' ? 'image/png' : 'image/jpeg');
 }
 

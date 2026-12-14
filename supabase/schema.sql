@@ -79,7 +79,7 @@ exception when duplicate_object then null; end $$;
 
 -- 4. Avatars: private bucket, each person writes only into their own folder
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('avatars', 'avatars', false, 3145728, array['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+values ('avatars', 'avatars', false, 5242880, array['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
 on conflict (id) do update set file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "members read avatars" on storage.objects;
