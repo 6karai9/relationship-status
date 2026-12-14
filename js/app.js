@@ -310,7 +310,7 @@ function showAuth(message = '') {
       emailForm.hidden = true;
       sentBox.hidden = false;
     } catch (err) {
-      msg.textContent = err?.status === 429 ? 'Too many attempts. Wait a minute and try again.' : 'Could not send the link. Check the e-mail and try again.';
+      msg.textContent = err?.status === 429 ? 'Too many sign-in e-mails were sent recently. Wait up to an hour and try again.' : 'Could not send the link. Check the e-mail and try again.';
     } finally {
       busy(false);
     }
