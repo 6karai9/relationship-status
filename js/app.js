@@ -291,53 +291,33 @@ function showAuth(message = '') {
   shell.hidden = true;
   auth.hidden = false;
   const emailForm = document.getElementById('auth-email');
-  const codeForm = document.getElementById('auth-code');
+  const sentBox = document.getElementById('auth-sent-box');
   const msg = document.getElementById('auth-msg');
   const emailIn = document.getElementById('auth-email-input');
-  const codeIn = document.getElementById('auth-code-input');
   msg.textContent = message;
-  let email = '';
 
-  const busy = (form, on) => form.querySelectorAll('button, input').forEach((el) => (el.disabled = on));
+  const busy = (on) => emailForm.querySelectorAll('button, input').forEach((el) => (el.disabled = on));
 
   emailForm.onsubmit = async (e) => {
     e.preventDefault();
-    email = emailIn.value.trim().toLowerCase();
+    const email = emailIn.value.trim().toLowerCase();
     if (!email) return;
-    busy(emailForm, true);
+    busy(true);
     msg.textContent = '';
     try {
       await remote.sendCode(email);
       document.getElementById('auth-sent').textContent = email;
       emailForm.hidden = true;
-      codeForm.hidden = false;
-      codeIn.value = '';
-      codeIn.focus();
+      sentBox.hidden = false;
     } catch (err) {
-      msg.textContent = err?.status === 429 ? 'Too many attempts. Wait a minute and try again.' : 'Could not send the code. Check the e-mail and try again.';
+      msg.textContent = err?.status === 429 ? 'Too many attempts. Wait a minute and try again.' : 'Could not send the link. Check the e-mail and try again.';
     } finally {
-      busy(emailForm, false);
-    }
-  };
-
-  codeForm.onsubmit = async (e) => {
-    e.preventDefault();
-    const token = codeIn.value.replace(/\D/g, '');
-    if (token.length < 6) { msg.textContent = 'Enter the code from the e-mail.'; return; }
-    busy(codeForm, true);
-    msg.textContent = '';
-    try {
-      const session = await remote.verifyCode(email, token);
-      await enterRemote(session);
-    } catch {
-      msg.textContent = 'That code did not work. Check it or request a new one.';
-    } finally {
-      busy(codeForm, false);
+      busy(false);
     }
   };
 
   document.getElementById('auth-back').onclick = () => {
-    codeForm.hidden = true;
+    sentBox.hidden = true;
     emailForm.hidden = false;
     msg.textContent = '';
     emailIn.focus();
@@ -370,10 +350,14 @@ async function boot() {
     return;
   }
   document.documentElement.classList.add('is-remote');
+  // An expired or reused link comes back with an error in the address
+  const params = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
+  const linkError = params.get('error_description');
+  if (linkError) history.replaceState(null, '', location.pathname);
   let session = null;
   try { session = await remote.getSession(); } catch { /* offline or SDK blocked */ }
   if (session) await enterRemote(session);
-  else showAuth();
+  else showAuth(linkError ? 'This sign-in link has expired or was already used. Request a new one.' : '');
 }
 
 boot();

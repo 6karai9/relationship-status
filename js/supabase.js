@@ -43,13 +43,6 @@ export async function sendCode(email) {
   if (error) throw error;
 }
 
-export async function verifyCode(email, token) {
-  const c = await client();
-  const { data, error } = await c.auth.verifyOtp({ email, token, type: 'email' });
-  if (error) throw error;
-  return data.session;
-}
-
 export async function signOut() {
   const c = await client();
   if (channel) await c.removeChannel(channel);

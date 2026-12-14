@@ -54,13 +54,10 @@
       <input class="field" id="auth-email-input" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your e-mail" required>
       <button class="change-btn auth-btn" type="submit"><span>Send code</span></button>
     </form>
-    <form id="auth-code" class="auth-form" hidden novalidate>
-      <p class="auth-hint">We sent a code to <b id="auth-sent"></b>. Enter it here or open the link in the e-mail.</p>
-      <label class="sr-only" for="auth-code-input">Code from the e-mail</label>
-      <input class="field field-code" id="auth-code-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" placeholder="Code" required>
-      <button class="change-btn auth-btn" type="submit"><span>Sign in</span></button>
+    <div id="auth-sent-box" class="auth-form" hidden>
+      <p class="auth-hint">We sent a sign-in link to <b id="auth-sent"></b>. Open the e-mail on this phone and tap the link.</p>
       <button class="auth-link" type="button" id="auth-back">Use another e-mail</button>
-    </form>
+    </div>
     <p class="auth-msg" id="auth-msg" role="status"></p>
   </section>
 

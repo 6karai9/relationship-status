@@ -11,8 +11,7 @@ Two-person relationship status screen (iOS-first, static, GitHub Pages ready).
 ## Supabase setup (once)
 1. Create a project at supabase.com.
 2. SQL Editor → paste `supabase/schema.sql`, put your two e-mails into the last INSERT, run.
-3. Authentication → Email Templates → *Magic Link*: add the code, e.g. `<p>Your code: {{ .Token }}</p>`
-   (the link in that e-mail keeps working too).
+3. Sign-in uses the default magic-link e-mail (template edits need custom SMTP on the free plan).
 4. Authentication → URL Configuration: set *Site URL* to the GitHub Pages address
    and add it to *Redirect URLs*.
 5. Project Settings → API: copy the *Project URL* and the *anon / publishable* key into `js/config.js`.
