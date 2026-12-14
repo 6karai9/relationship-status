@@ -176,3 +176,41 @@
   .app::after { display: none; }
   .star { opacity: .45; }
 }
+
+/* ---------- Layered heart: floor glow, sparkle depth layers, parallax ---------- */
+.icon-wrap > * { position: absolute; inset: 0; }
+.icon-wrap > .icon-motion { position: relative; z-index: 2; }
+.icon-wrap .sparks { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: none; pointer-events: none; }
+.sparks-far  { z-index: 1; opacity: .75; filter: blur(.4px) !important; --depth: 3px; }
+.sparks-mid  { z-index: 1; --depth: 6px; }
+.sparks-near { z-index: 3; --depth: 11px; filter: drop-shadow(0 0 3px rgba(255, 255, 255, .55)) !important; }
+.icon-wrap .sparks { transform: translate(calc(var(--tx, 0) * var(--depth)), calc(var(--ty, 0) * var(--depth))); transition: transform 600ms var(--ease-out); }
+
+.layer-far, .layer-mid, .layer-near { transform-box: view-box; transform-origin: 50% 50%; }
+.layer-far  { animation: drift-far 11s ease-in-out infinite; }
+.layer-mid  { animation: drift-mid 8s ease-in-out infinite; }
+.layer-near { animation: drift-near 6.5s ease-in-out infinite; }
+@keyframes drift-far  { 0%, 100% { transform: translate(0, 0); }    50% { transform: translate(-1.5px, 1.5px); } }
+@keyframes drift-mid  { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 33% { transform: translate(3px, -2px) rotate(1.5deg); } 66% { transform: translate(-2px, 2px) rotate(-1deg); } }
+@keyframes drift-near { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-5px, -3px) scale(1.03); } }
+
+/* Soft pulsing light underneath the heart (its own layer) */
+.heart-floor {
+  inset: auto 12% -6% 12% !important;
+  height: 34%;
+  z-index: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 70%, transparent), color-mix(in srgb, var(--glow) 18%, transparent) 60%, transparent);
+  filter: blur(10px);
+  opacity: .55;
+  animation: floor-pulse 2.8s ease-in-out infinite;
+}
+@keyframes floor-pulse {
+  0%, 100% { opacity: .38; transform: scale(.9, .85); }
+  50%      { opacity: .75; transform: scale(1.06, 1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer-far, .layer-mid, .layer-near, .heart-floor { animation: none !important; }
+  .icon-wrap .sparks { transition: none; transform: none; }
+}

@@ -1,7 +1,7 @@
-import { STATUSES, getStatus, iconSVG } from './status.js?v=3';
-import { getUser, setStatus, setAvatar, subscribe, canEdit, getMode, startLocal } from './state.js?v=3';
-import { openSheet, closeSheet } from './modal.js?v=3';
-import * as remote from './supabase.js?v=3';
+import { STATUSES, getStatus, iconSVG, sparkleLayers } from './status.js?v=4';
+import { getUser, setStatus, setAvatar, subscribe, canEdit, getMode, startLocal } from './state.js?v=4';
+import { openSheet, closeSheet } from './modal.js?v=4';
+import * as remote from './supabase.js?v=4';
 
 const USERS = [
   { id: 'me', label: 'Me' },
@@ -68,7 +68,12 @@ function renderStatus(panel, u, user, animate) {
   panel.querySelector('.change-btn').hidden = !canEdit(u.id);
   panel.querySelector('.waiting').textContent = user.joined ? '' : `${u.label} has not signed in yet`;
   const wrap = panel.querySelector('.icon-wrap');
-  wrap.innerHTML = `<div class="icon-motion" data-anim="${s.icon}">${iconSVG(s.id, { label: s.title })}</div>`;
+  const layers = s.icon === 'sparkling' ? sparkleLayers() : { back: '', front: '' };
+  wrap.innerHTML =
+    '<div class="heart-floor" aria-hidden="true"></div>' +
+    layers.back +
+    `<div class="icon-motion" data-anim="${s.icon}">${iconSVG(s.id, { label: s.title })}</div>` +
+    layers.front;
   panel.querySelector('.info-num').textContent = s.num;
   panel.querySelector('.info-title').textContent = s.title;
   panel.querySelector('.info-text').setAttribute('aria-label', `Status ${s.num}: ${s.title}`);
@@ -132,7 +137,7 @@ function openStatusSheet(u) {
           <button type="button" class="option" role="radio" data-status="${s.id}"
             aria-checked="${s.id === current}" tabindex="${s.id === current ? 0 : -1}"
             aria-label="${s.num} ${s.title}">
-            ${iconSVG(s.id, { className: 'option-icon' })}
+            ${iconSVG(s.id, { className: 'option-icon', withSparkles: true })}
             <span class="option-text" aria-hidden="true">
               <span class="option-num">${s.num}</span>
               <span class="option-title">${s.title}</span>
@@ -361,6 +366,20 @@ function makeStars(count = 34) {
   host.insertAdjacentHTML('beforeend', `<div class="stars">${html}</div>`);
 }
 makeStars();
+
+/* Parallax: sparkle layers follow the pointer a little (desktop / trackpad) */
+if (matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  let raf = 0;
+  window.addEventListener('pointermove', (e) => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      const root = document.documentElement.style;
+      root.setProperty('--tx', ((e.clientX / innerWidth) * 2 - 1).toFixed(3));
+      root.setProperty('--ty', ((e.clientY / innerHeight) * 2 - 1).toFixed(3));
+    });
+  }, { passive: true });
+}
 
 /* ---------- Start ---------- */
 
