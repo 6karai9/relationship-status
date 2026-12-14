@@ -157,8 +157,9 @@ const adapter = {
     if (blob) {
       preview.set(me.id, URL.createObjectURL(blob));   // show it right away
       publish();
-      path = `${me.id}/avatar-${Date.now()}.jpg`;
-      const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg', cacheControl: '3600', upsert: false });
+      const ext = { 'image/gif': 'gif', 'image/webp': 'webp', 'image/png': 'png' }[blob.type] || 'jpg';
+      path = `${me.id}/avatar-${Date.now()}.${ext}`;
+      const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: blob.type || 'image/jpeg', cacheControl: '3600', upsert: false });
       if (up.error) {
         URL.revokeObjectURL(preview.get(me.id));
         preview.delete(me.id);

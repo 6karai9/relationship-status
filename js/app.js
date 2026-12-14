@@ -224,7 +224,15 @@ function onAvatarTap(u) {
   });
 }
 
-async function toSquareJPEG(file, size = 384) {
+const MAX_ORIGINAL = 3 * 1024 * 1024; // GIF/WebP kept as-is (animation survives) up to 3 MB
+
+/** Animated-capable formats are uploaded untouched; PNG stays PNG (keeps transparency); others become JPEG. */
+async function prepareAvatar(file) {
+  if ((file.type === 'image/gif' || file.type === 'image/webp') && file.size <= MAX_ORIGINAL) return file;
+  return toSquare(file, file.type === 'image/png' ? 'image/png' : 'image/jpeg');
+}
+
+async function toSquare(file, type, size = 384) {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
@@ -239,7 +247,7 @@ async function toSquareJPEG(file, size = 384) {
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
     return await new Promise((resolve, reject) =>
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode'))), 'image/jpeg', 0.86));
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode'))), type, 0.86));
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -251,9 +259,9 @@ fileInput.addEventListener('change', async () => {
   if (!file || !u) return;
   let blob;
   try {
-    blob = await toSquareJPEG(file);
+    blob = await prepareAvatar(file);
   } catch {
-    announce('This image could not be opened. Try a JPEG or PNG.', true);
+    announce('This image could not be opened. Try a GIF, PNG or JPEG.', true);
     return;
   }
   const res = await setAvatar(u.id, blob);
