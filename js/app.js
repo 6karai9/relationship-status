@@ -331,8 +331,10 @@ async function enterRemote(session) {
     if (err?.code === 'NOT_MEMBER') {
       await remote.signOut();
       showAuth('This e-mail is not on the list for this page.');
-    } else {
+    } else if (err instanceof TypeError || !navigator.onLine) {
       showAuth('Could not connect. Check your internet and try again.');
+    } else {
+      showAuth(`The server refused the request${err?.code ? ` (${err.code})` : ''}: ${err?.message || 'unknown error'}`);
     }
     return;
   }

@@ -20,6 +20,19 @@ as $$
   );
 $$;
 
+create or replace function public.my_slot()
+returns smallint
+language sql stable security definer set search_path = public
+as $$
+  select slot from public.couple_members
+  where email = lower(coalesce(auth.jwt() ->> 'email', ''));
+$$;
+
+revoke all on function public.is_couple_member() from public, anon;
+revoke all on function public.my_slot() from public, anon;
+grant execute on function public.is_couple_member() to authenticated;
+grant execute on function public.my_slot() to authenticated;
+
 -- 2. One row per person
 create table if not exists public.relationship_users (
   id           uuid primary key references auth.users (id) on delete cascade,
@@ -54,6 +67,10 @@ create trigger relationship_users_slot
 
 alter table public.relationship_users enable row level security;
 
+-- Newer projects do not auto-grant table access; RLS below still limits rows
+grant usage on schema public to authenticated;
+grant select, insert, update on public.relationship_users to authenticated;
+
 drop policy if exists "members read both" on public.relationship_users;
 create policy "members read both" on public.relationship_users
   for select to authenticated
@@ -68,7 +85,7 @@ drop policy if exists "member updates own row" on public.relationship_users;
 create policy "member updates own row" on public.relationship_users
   for update to authenticated
   using (id = auth.uid() and public.is_couple_member())
-  with check (id = auth.uid() and slot is not distinct from (select slot from public.couple_members where email = lower(coalesce(auth.jwt() ->> 'email', ''))));
+  with check (id = auth.uid() and slot is not distinct from public.my_slot());
 
 -- no delete policy: rows are never deleted from the app
 
